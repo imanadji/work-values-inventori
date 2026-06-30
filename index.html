@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Values Inventory - by Iman N Bajuasijadji</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        wvi: {
+                            green: '#0ea5e9', // Mengikuti aksen logo
+                            blue: '#1e3a8a',
+                            dark: '#0f172a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .hide { display: none !important; }
+        
+        /* Custom Radio Buttons */
+        .radio-group input[type="radio"] {
+            display: none;
+        }
+        .radio-group label {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 600;
+            color: #64748b;
+        }
+        .radio-group input[type="radio"]:checked + label {
+            background-color: #1e3a8a;
+            border-color: #1e3a8a;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(30, 58, 138, 0.3);
+            transform: scale(1.05);
+        }
+        .radio-group label:hover {
+            border-color: #94a3b8;
+        }
+        
+        /* Toast Notification */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 30px;
+            font-size: 14px;
+            transition: visibility 0s, opacity 0.5s linear;
+            opacity: 0;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Print formatting */
+        @media print {
+            .no-print { display: none !important; }
+            .print-break { page-break-before: always; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pt-20">
+
+    <nav class="fixed top-0 w-full z-50 glass-nav shadow-sm">
+        <div class="container mx-auto px-4 lg:px-8 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="navigate('home')">
+                <img src="WVI%20logo.png" alt="WVI Logo" class="h-12 object-contain" onerror="this.style.display='none'; document.getElementById('navbar-text-fallback').classList.remove('hidden');">
+                <span id="navbar-text-fallback" class="hidden text-xl font-bold text-wvi-blue tracking-tight">Work Values Inventory (WVI)</span>
+            </div>
+            
+            <div class="hidden md:flex items-center gap-6 font-medium text-sm text-slate-600">
+                <button onclick="navigate('home')" class="hover:text-wvi-blue transition px-2 py-1 rounded">Beranda (Halaman 1)</button>
+                <button onclick="navigate('questionnaire')" class="hover:text-wvi-blue transition px-2 py-1 rounded">Kuesioner (Halaman 2)</button>
+                <button onclick="navigate('results')" class="hover:text-wvi-blue transition px-2 py-1 rounded">Hasil (Halaman 3)</button>
+            </div>
+            
+            <div class="text-right">
+                <p class="text-xs text-slate-400">Developed by</p>
+                <p class="text-sm font-bold text-wvi-blue">Iman N Bajuasijadji</p>
+            </div>
+        </div>
+    </nav>
+
+    <div id="password-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hide flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-8 transform transition-all">
+            <h3 class="text-2xl font-bold text-slate-800 mb-2">Akses Terkunci</h3>
+            <p class="text-slate-500 text-sm mb-6">Silakan masukkan kata sandi akses kuesioner bulan ini.</p>
+            
+            <input type="password" id="access-password" placeholder="Masukkan password" 
+                   class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-wvi-blue focus:border-wvi-blue outline-none transition mb-4">
+            
+            <div class="flex justify-end gap-3">
+                <button onclick="closePasswordModal()" class="px-5 py-2.5 rounded-lg text-slate-600 font-medium hover:bg-slate-100 transition">Batal</button>
+                <button onclick="verifyPassword()" class="px-5 py-2.5 rounded-lg bg-wvi-blue text-white font-medium hover:bg-blue-900 shadow-md transition">Buka Akses</button>
+            </div>
+        </div>
+    </div>
+
+    <main id="view-home" class="container mx-auto px-4 lg:px-8 pb-20 animate-fade-in">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 mt-6">
+            <div class="lg:col-span-2 space-y-8">
+                <section>
+                    <h1 class="text-4xl font-bold text-slate-800 mb-4 tracking-tight">Work Values Inventory (WVI)</h1>
+                    <h2 class="text-xl text-wvi-blue font-medium mb-6">Mengenal Nilai-Nilai Kerja melalui Pendekatan Donald Super</h2>
+                    
+                    <div class="prose prose-slate max-w-none text-slate-600 leading-relaxed space-y-4">
+                        <p><strong>Work Values Inventory (WVI)</strong> adalah sebuah instrumen psikometrik yang sangat berpengaruh, dikembangkan oleh pakar teori perkembangan karir, <strong>Donald E. Super</strong> (1970). Instrumen ini dirancang untuk mengukur sejauh mana kepentingan relatif yang ditempatkan oleh seorang individu pada berbagai faktor kepuasan kerja dan pemenuhan karir.</p>
+                        
+                        <p>Teori Donald Super menekankan bahwa perkembangan karir adalah proses seumur hidup (lifespan) yang berkembang seiring individu tumbuh, memperoleh pengalaman, dan mendefinisikan kembali konsep diri mereka. Pemilihan karir yang tepat bukan hanya soal mencocokkan bakat dengan pekerjaan, tetapi menemukan peran yang memungkinkan seseorang untuk mengekspresikan nilai-nilai (values), minat, dan identitas kepribadiannya.</p>
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-8 shadow-sm border border-slate-100">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-6">15 Kategori Nilai Kerja (Work Values)</h3>
+                    <p class="text-slate-600 mb-6">Dalam WVI, terdapat 15 dimensi kepuasan kerja yang terbagi dalam nilai intrinsik, ekstrinsik/lingkungan, dan manajerial. Berikut adalah penjelasannya secara sistematis:</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="value-definitions-container">
+                        <!-- Diisi via JS -->
+                    </div>
+                </section>
+            </div>
+
+            <div class="space-y-6">
+                <div class="bg-slate-900 rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-32 h-32 bg-wvi-blue rounded-full opacity-50 blur-2xl"></div>
+                    <h3 class="text-xl font-bold mb-3 relative z-10">Mulai Asesmen</h3>
+                    <p class="text-slate-300 text-sm mb-6 relative z-10">Temukan nilai-nilai utama yang memotivasi karir Anda. Proses ini membutuhkan kejujuran pada diri sendiri.</p>
+                    <button onclick="navigate('questionnaire')" class="w-full bg-white text-slate-900 font-bold py-3 rounded-lg shadow hover:bg-slate-100 transition relative z-10 flex items-center justify-center gap-2">
+                        Masuk Halaman 2
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-slate-800 mb-4">Referensi Akademik</h3>
+                    <ul class="text-sm text-slate-600 space-y-3">
+                        <li class="flex items-start gap-2">
+                            <span class="text-wvi-blue mt-0.5">•</span>
+                            <span>Super, D. E. (1970). <em>Work Values Inventory manual</em>. Boston: Houghton Mifflin.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-wvi-blue mt-0.5">•</span>
+                            <span>Super, D. E., & Sverko, B. (Eds.). (1995). <em>Life roles and careers: International findings of the Work Importance Study</em>. Jossey-Bass.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-wvi-blue mt-0.5">•</span>
+                            <span>Konsep "Developmental self-concept theory" sebagai fondasi perencanaan karir berkesinambungan.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <main id="view-questionnaire" class="container mx-auto px-4 lg:px-8 pb-24 hide">
+        <div class="max-w-4xl mx-auto">
+            
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-800">Kuesioner WVI</h1>
+                    <p class="text-slate-500">Evaluasi Nilai-Nilai Kerja Anda</p>
+                </div>
+                <button onclick="navigate('home')" class="text-sm text-slate-500 hover:text-wvi-blue flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Kembali
+                </button>
+            </div>
+
+            <!-- Form Identitas -->
+            <section class="bg-white rounded-2xl p-6 lg:p-8 shadow-sm border border-slate-200 mb-8">
+                <h2 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Identitas Responden</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Nama Lengkap</label>
+                        <input type="text" id="resp-name" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-wvi-blue outline-none" placeholder="Masukkan nama...">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Tanggal Pengisian</label>
+                        <input type="date" id="resp-date" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-wvi-blue outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-2">Jenis Kelamin</label>
+                        <select id="resp-gender" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-wvi-blue outline-none">
+                            <option value="">Pilih Jenis Kelamin</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Panduan -->
+            <section class="bg-blue-50 border border-blue-100 rounded-xl p-6 mb-8 text-slate-700 text-sm">
+                <h3 class="font-bold text-wvi-blue text-lg mb-2">Panduan Pengisian</h3>
+                <p class="mb-3">Pernyataan di bawah ini mewakili nilai-nilai yang dianggap penting oleh orang-orang dalam pekerjaan mereka. Baca setiap pernyataan dengan cermat dan tunjukkan seberapa penting hal itu bagi Anda.</p>
+                <div class="flex flex-wrap gap-4 font-medium justify-center bg-white py-3 rounded-lg border border-blue-200 shadow-sm mt-4">
+                    <span class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-wvi-blue text-white flex items-center justify-center text-xs">5</div> Sangat Penting</span>
+                    <span class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-wvi-blue text-white flex items-center justify-center text-xs opacity-90">4</div> Penting</span>
+                    <span class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-wvi-blue text-white flex items-center justify-center text-xs opacity-75">3</div> Cukup Penting</span>
+                    <span class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-wvi-blue text-white flex items-center justify-center text-xs opacity-50">2</div> Kurang Penting</span>
+                    <span class="flex items-center gap-2"><div class="w-6 h-6 rounded-full bg-wvi-blue text-white flex items-center justify-center text-xs opacity-30">1</div> Tidak Penting</span>
+                </div>
+            </section>
+
+            <!-- Tools Controls -->
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="font-bold text-slate-800 text-lg">Pekerjaan ideal menurut Anda adalah pekerjaan di mana Anda...</h3>
+                <div class="flex gap-2">
+                    <button onclick="fillSample()" class="text-xs px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded font-medium transition">Isi Sample (Test)</button>
+                    <button onclick="clearForm()" class="text-xs px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 rounded font-medium transition">Bersihkan</button>
+                </div>
+            </div>
+
+            <!-- List Pertanyaan akan di-render di sini oleh JavaScript -->
+            <div id="questions-container" class="space-y-4 mb-10"></div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 bg-white p-6 rounded-2xl shadow border border-slate-200 sticky bottom-6 z-40">
+                <button onclick="saveDraft()" class="flex-1 py-3 px-6 rounded-xl border-2 border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    Simpan Draft (Progres)
+                </button>
+                <button onclick="calculateAndSaveResults()" class="flex-1 py-3 px-6 rounded-xl bg-wvi-blue text-white font-bold hover:bg-blue-900 shadow-lg shadow-blue-900/20 transition flex items-center justify-center gap-2">
+                    Hitung & Lihat Hasil
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+            
+        </div>
+    </main>
+
+    <main id="view-results" class="container mx-auto px-4 lg:px-8 pb-20 hide" style="max-width: 1200px;">
+        
+        <div id="printable-area" class="bg-white rounded-2xl shadow-xl overflow-hidden mb-8 border border-slate-200">
+            <!-- Header for Print/Screen -->
+            <div class="bg-wvi-blue text-white p-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="bg-white px-4 py-2 rounded-lg flex items-center justify-center shadow-sm">
+                        <img src="WVI%20logo.png" alt="WVI Logo" class="h-12 object-contain" onerror="this.style.display='none'; document.getElementById('print-text-fallback').classList.remove('hidden');">
+                        <span id="print-text-fallback" class="hidden text-lg font-bold text-wvi-blue">Work Values Inventory (WVI)</span>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold">Hasil Analisis WVI</h1>
+                        <p class="text-blue-200" id="result-header-text">Laporan Individu</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8">
+                <!-- Section Identitas (Hanya untuk Individu) -->
+                <div id="result-identity" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 bg-slate-50 p-6 rounded-xl border border-slate-100">
+                    <div><span class="block text-xs text-slate-500 uppercase">Nama</span><span id="res-val-name" class="font-bold text-slate-800">-</span></div>
+                    <div><span class="block text-xs text-slate-500 uppercase">Tanggal</span><span id="res-val-date" class="font-bold text-slate-800">-</span></div>
+                    <div><span class="block text-xs text-slate-500 uppercase">Gender</span><span id="res-val-gender" class="font-bold text-slate-800">-</span></div>
+                    <div><span class="block text-xs text-slate-500 uppercase">Status</span><span class="font-bold text-emerald-600">Selesai</span></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                    
+                    <!-- Chart Section -->
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Visualisasi Profil Nilai Kerja</h3>
+                        <div class="relative w-full h-[500px]">
+                            <canvas id="wviChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Ranking Table Section -->
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">Peringkat Nilai Kerja (Tertinggi - Terendah)</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-slate-600">
+                                <thead class="bg-slate-50 text-slate-700 uppercase font-semibold">
+                                    <tr>
+                                        <th class="px-4 py-3 rounded-tl-lg">Rank</th>
+                                        <th class="px-4 py-3">Nilai Kerja (Value)</th>
+                                        <th class="px-4 py-3 text-center rounded-tr-lg">Skor Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ranking-table-body" class="divide-y divide-slate-100">
+                                    <!-- Rows rendered by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="print-break"></div>
+
+                <!-- Analisis 5 Teratas & Keseluruhan -->
+                <div class="mt-12" id="top-values-analysis">
+                    <h3 class="text-2xl font-bold text-wvi-blue mb-6">Analisis 5 Nilai Utama Dominan</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8" id="top-5-container">
+                        <!-- Cards rendered by JS -->
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
+                        <h3 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                            <svg class="w-6 h-6 text-wvi-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                            Sintesis Orientasi Karir Keseluruhan
+                        </h3>
+                        <div id="overall-analysis-text" class="text-slate-700">
+                            <!-- Overall Analysis rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="print-break"></div>
+
+                <!-- Detail Penilaian Responden Table -->
+                <div class="mt-12">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 border-b pb-2">Detail Hasil Penilaian Responden (Jawaban Per-Pernyataan)</h3>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 shadow-sm bg-white">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="bg-slate-50 text-slate-700 uppercase font-semibold">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3">Pernyataan Kuesioner</th>
+                                    <th class="px-4 py-3">Kategori Nilai Kerja</th>
+                                    <th class="px-4 py-3 text-center w-40">Skor / Penilaian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="answers-table-body" class="divide-y divide-slate-100">
+                                <!-- JS renders here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="flex flex-wrap gap-4 justify-center">
+            <button onclick="exportToPDF()" class="px-6 py-3 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transition flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                Cetak / Simpan PDF
+            </button>
+            <button onclick="exportToCSV()" class="px-6 py-3 bg-slate-800 text-white font-bold rounded-xl shadow-lg hover:bg-slate-900 transition flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Unduh Data CSV
+            </button>
+        </div>
+    </main>
+
+    <div id="toast">Notifikasi</div>
+
+    <script>
+        // Data Struktur
+        const questionsList = [
+            "dituntut untuk senantiasa memecahkan masalah-masalah baru",
+            "berkesempatan untuk membantu sesama",
+            "memiliki peluang untuk memperoleh kenaikan gaji",
+            "mengantisipasi adanya perubahan dan dinamika dalam pekerjaan",
+            "memiliki otonomi di dalam ranah kerja sendiri",
+            "memperoleh prestise dan pengakuan di bidang profesi Anda",
+            "membutuhkan pengerahan kemampuan artistik",
+            "menjadi bagian integral dari suatu kelompok kerja",
+            "memiliki kepastian bahwa pekerjaan tersebut berkesinambungan",
+            "dapat mengekspresikan diri sesuai dengan kepribadian yang diharapkan",
+            "dipimpin oleh atasan yang memperlakukan Anda secara adil dan objektif",
+            "menyukai tata ruang dan lingkungan tempat pekerjaan dilakukan",
+            "merasakan kepuasan batin setelah menuntaskan pekerjaan dengan baik",
+            "memegang otoritas atau kewenangan atas individu lain",
+            "berpeluang menguji coba berbagai ide maupun rekomendasi baru",
+            "menciptakan sebuah inovasi atau hal yang baru",
+            "dapat mengukur keberhasilan kinerja melalui hasil yang kasat mata",
+            "memiliki atasan yang rasional dan bijaksana",
+            "merasa terjamin atas stabilitas ketersediaan pekerjaan",
+            "berkontribusi dalam menambah nilai estetika di lingkungan atau dunia",
+            "memiliki kebebasan dalam mengambil keputusan secara mandiri",
+            "menerima eskalasi kompensasi yang proporsional dengan peningkatan biaya hidup",
+            "mendapatkan stimulasi dan tantangan secara intelektual",
+            "dapat mengaktualisasikan kecakapan kepemimpinan",
+            "didukung oleh ketersediaan ruang istirahat, sanitasi, dan fasilitas penunjang yang memadai",
+            "dapat mempertahankan kelancaran gaya hidup ideal Anda di luar jam kerja",
+            "membangun relasi persahabatan dengan rekan sejawat",
+            "menyadari bahwa individu lain memandang pekerjaan Anda sebagai sesuatu yang krusial",
+            "terhindar dari rutinitas tugas yang monoton",
+            "merasakan kepuasan karena telah berkontribusi membantu orang lain",
+            "berkontribusi secara nyata terhadap peningkatan kesejahteraan orang lain",
+            "terlibat dalam berbagai aktivitas pekerjaan yang bersifat majemuk",
+            "menjadi sosok yang dihormati dan dijadikan panutan oleh orang lain",
+            "menjalin interaksi yang harmonis dengan sesama rekan kerja",
+            "mampu menjalani pola kehidupan yang paling Anda nikmati",
+            "menempati lingkungan kerja yang representatif (pencahayaan optimal, tenang, higienis, dan cukup ruang)",
+            "bertanggung jawab dalam merencanakan dan mengorganisasi pekerjaan orang lain",
+            "dituntut untuk senantiasa mempertahankan ketajaman dan kewaspadaan mental",
+            "memperoleh kompensasi finansial yang memadai untuk menyokong standar hidup layak",
+            "memiliki kebebasan dan independensi layaknya menjadi atasan bagi diri sendiri",
+            "turut serta memproduksi produk-produk yang memikat secara visual",
+            "memiliki jaminan rotasi ke posisi lain di dalam perusahaan apabila posisi saat ini dihapuskan",
+            "berada di bawah arahan penyelia (supervisor) yang kooperatif",
+            "dapat menyaksikan secara langsung wujud nyata dari jerih payah Anda",
+            "berkesempatan untuk menyumbangkan pemikiran dan gagasan baru"
+        ];
+
+        const scoringMap = {
+            "Creativity": [15, 16, 45],
+            "Management": [14, 24, 37],
+            "Achievement": [13, 17, 44],
+            "Surroundings": [12, 25, 36],
+            "Supervisory Relations": [11, 18, 43],
+            "Way of Life": [10, 26, 35],
+            "Security": [9, 19, 42],
+            "Associates": [8, 27, 34],
+            "Esthetics": [7, 20, 41],
+            "Prestige": [6, 28, 33],
+            "Independence": [5, 21, 40],
+            "Variety": [4, 29, 32],
+            "Economic Return": [3, 22, 39],
+            "Altruism": [2, 30, 31],
+            "Intellectual Stimulation": [1, 23, 38]
+        };
+
+        const macroCategories = {
+            "Creativity": "Intrinsik", "Management": "Intrinsik", "Achievement": "Intrinsik",
+            "Esthetics": "Intrinsik", "Independence": "Intrinsik", "Variety": "Intrinsik",
+            "Altruism": "Intrinsik", "Intellectual Stimulation": "Intrinsik",
+            "Surroundings": "Ekstrinsik", "Supervisory Relations": "Ekstrinsik", 
+            "Way of Life": "Ekstrinsik", "Security": "Ekstrinsik", 
+            "Associates": "Ekstrinsik", "Prestige": "Ekstrinsik", "Economic Return": "Ekstrinsik"
+        };
+
+        const definitions = {
+            "Creativity": "Terkait dengan pekerjaan yang memungkinkan Anda menciptakan hal baru, merancang produk, atau mengembangkan ide. Penting bagi mereka yang melihat pekerjaan sebagai sarana ekspresi diri (seniman, penulis, ilmuwan).",
+            "Management": "Terkait dengan pekerjaan yang mengizinkan Anda untuk merencanakan, menyusun, dan mengorganisir pekerjaan untuk orang lain. Penting bagi pengusaha, eksekutif, dan posisi kepemimpinan.",
+            "Achievement": "Terkait dengan pekerjaan yang memberikan perasaan puas setelah menyelesaikan pekerjaan dengan baik dan melihat hasil yang nyata/tangible.",
+            "Surroundings": "Terkait dengan pekerjaan yang dilakukan di bawah kondisi fisik lingkungan yang menyenangkan (kantor yang bersih, tidak bising, pencahayaan baik).",
+            "Supervisory Relations": "Terkait dengan pentingnya memiliki atasan yang adil, masuk akal, dan dapat bergaul dengan baik dengan Anda.",
+            "Way of Life": "Terkait dengan pekerjaan yang memberi Anda kebebasan untuk menjalani gaya hidup yang Anda inginkan tanpa dipaksa memerankan peran yang bertentangan dengan nilai personal.",
+            "Security": "Terkait dengan kepastian memiliki pekerjaan yang stabil, bahkan di masa-masa sulit (terhindar dari PHK mendadak).",
+            "Associates": "Terkait dengan pekerjaan yang membawa Anda berinteraksi dengan rekan kerja yang Anda sukai dan memiliki kesamaan minat sosial.",
+            "Esthetics": "Terkait dengan pekerjaan yang memungkinkan Anda menciptakan keindahan dan berkontribusi pada keindahan dunia (seni, arsitektur, desain).",
+            "Prestige": "Terkait dengan pekerjaan yang memberi Anda kedudukan dan rasa hormat di mata masyarakat.",
+            "Independence": "Terkait dengan pekerjaan yang memungkinkan Anda bekerja dengan cara dan jadwal Anda sendiri tanpa terlalu banyak campur tangan atau pengarahan ketat.",
+            "Variety": "Terkait dengan peluang untuk melakukan berbagai jenis tugas (tidak rutinitas yang monoton).",
+            "Economic Return": "Terkait dengan pekerjaan yang membayar dengan baik, memberikan kebebasan finansial untuk membeli barang-barang yang diinginkan.",
+            "Altruism": "Terkait dengan pekerjaan yang memungkinkan Anda berkontribusi pada kesejahteraan sosial dan membantu orang lain (guru, pekerja sosial).",
+            "Intellectual Stimulation": "Terkait dengan peluang untuk berpikir mandiri, mempelajari hal baru, dan pekerjaan yang menantang secara mental."
+        };
+
+        // State Global
+        let isUnlocked = false;
+        let chartInstance = null;
+        let currentViewMode = 'individual'; // Terkunci pada perseorangan saja
+        let currentIndividualResult = null; // Menyimpan hasil hitung form saat ini
+        let targetPage = 'questionnaire'; // Mengetahui halaman tujuan setelah unlock
+
+        function getCurrentPassword() {
+            const date = new Date();
+            const monthStr = String(date.getMonth() + 1).padStart(2, '0');
+            return `Wvi-${monthStr}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Render default date to today
+            document.getElementById('resp-date').valueAsDate = new Date();
+            
+            renderDefinitions();
+            renderQuestions();
+            
+            // Cek apakah ada draft yang tersimpan
+            loadDraft();
+        });
+
+        function navigate(page) {
+            // Sembunyikan semua
+            document.getElementById('view-home').classList.add('hide');
+            document.getElementById('view-questionnaire').classList.add('hide');
+            document.getElementById('view-results').classList.add('hide');
+
+            if (page === 'home') {
+                document.getElementById('view-home').classList.remove('hide');
+            } else if (page === 'questionnaire') {
+                if (!isUnlocked) {
+                    openPasswordModal('questionnaire');
+                    return;
+                }
+                document.getElementById('view-questionnaire').classList.remove('hide');
+                window.scrollTo(0,0);
+            } else if (page === 'results') {
+                if (!isUnlocked) {
+                    openPasswordModal('results');
+                    return;
+                }
+                if (!currentIndividualResult) {
+                    alert("Harap lengkapi dan kirim kuesioner pada Halaman 2 terlebih dahulu untuk melihat hasil.");
+                    navigate('questionnaire');
+                    return;
+                }
+                document.getElementById('view-results').classList.remove('hide');
+                window.scrollTo(0,0);
+                toggleViewMode('individual');
+            }
+        }
+
+        function openPasswordModal(target = 'questionnaire') {
+            targetPage = target;
+            document.getElementById('password-modal').classList.remove('hide');
+            document.getElementById('access-password').value = '';
+            document.getElementById('access-password').focus();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('password-modal').classList.add('hide');
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('access-password').value.trim();
+            if (input === getCurrentPassword()) {
+                isUnlocked = true;
+                closePasswordModal();
+                navigate(targetPage);
+            }
+        }
+
+        // Render Edukasi di Halaman 1
+        function renderDefinitions() {
+            const container = document.getElementById('value-definitions-container');
+            for (const [key, desc] of Object.entries(definitions)) {
+                container.innerHTML += `
+                    <div class="border border-slate-100 p-4 rounded-xl hover:shadow-md transition bg-slate-50 hover:bg-white">
+                        <h4 class="font-bold text-wvi-blue mb-1 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            ${key}
+                        </h4>
+                        <p class="text-sm text-slate-600 leading-relaxed">${desc}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            let html = '';
+            
+            questionsList.forEach((q, index) => {
+                const qNum = index + 1;
+                html += `
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 transition hover:border-wvi-blue hover:shadow-md" id="q-card-${qNum}">
+                    <div class="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
+                        <p class="font-medium text-slate-700 flex-1">
+                            <span class="inline-block w-8 font-bold text-wvi-blue">${qNum}.</span>
+                            ${q}
+                        </p>
+                        <div class="flex gap-2 radio-group shrink-0">
+                            ${[1, 2, 3, 4, 5].map(val => `
+                                <input type="radio" name="q${qNum}" id="q${qNum}_v${val}" value="${val}">
+                                <label for="q${qNum}_v${val}">${val}</label>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function fillSample() {
+            document.getElementById('resp-name').value = "John Doe (Sample)";
+            document.getElementById('resp-gender').value = "Laki-laki";
+            for (let i = 1; i <= 45; i++) {
+                const randomVal = Math.floor(Math.random() * 5) + 1; // 1 to 5
+                const radio = document.getElementById(`q${i}_v${randomVal}`);
+                if (radio) radio.checked = true;
+            }
+            showToast("Data sample berhasil diisi.");
+        }
+
+        function clearForm() {
+            document.getElementById('resp-name').value = "";
+            document.getElementById('resp-gender').value = "";
+            for (let i = 1; i <= 45; i++) {
+                const radios = document.getElementsByName(`q${i}`);
+                radios.forEach(r => r.checked = false);
+            }
+            localStorage.removeItem('wvi_draft');
+            showToast("Formulir dibersihkan.");
+        }
+
+        function saveDraft() {
+            const draft = {
+                name: document.getElementById('resp-name').value,
+                date: document.getElementById('resp-date').value,
+                gender: document.getElementById('resp-gender').value,
+                answers: {}
+            };
+            
+            for (let i = 1; i <= 45; i++) {
+                const checked = document.querySelector(`input[name="q${i}"]:checked`);
+                if (checked) draft.answers[`q${i}`] = checked.value;
+            }
+            
+            localStorage.setItem('wvi_draft', JSON.stringify(draft));
+            showToast("Progres disimpan dalam Draft!");
+        }
+
+        function loadDraft() {
+            const draftStr = localStorage.getItem('wvi_draft');
+            if (draftStr) {
+                try {
+                    const draft = JSON.parse(draftStr);
+                    if(draft.name) document.getElementById('resp-name').value = draft.name;
+                    if(draft.date) document.getElementById('resp-date').value = draft.date;
+                    if(draft.gender) document.getElementById('resp-gender').value = draft.gender;
+                    
+                    if(draft.answers) {
+                        for (const [key, val] of Object.entries(draft.answers)) {
+                            const radio = document.getElementById(`${key}_v${val}`);
+                            if(radio) radio.checked = true;
+                        }
+                    }
+                } catch(e) { console.error("Error loading draft", e); }
+            }
+        }
+
+        function calculateAndSaveResults() {
+            // Validasi input
+            const name = document.getElementById('resp-name').value.trim();
+            if(!name) {
+                alert("Harap isi Nama Lengkap.");
+                return;
+            }
+            
+            let missing = [];
+            let answers = {};
+            for (let i = 1; i <= 45; i++) {
+                const checked = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!checked) {
+                    missing.push(i);
+                    document.getElementById(`q-card-${i}`).classList.add('border-red-400', 'bg-red-50');
+                } else {
+                    document.getElementById(`q-card-${i}`).classList.remove('border-red-400', 'bg-red-50');
+                    answers[i] = parseInt(checked.value);
+                }
+            }
+
+            if (missing.length > 0) {
+                alert(`Masih ada ${missing.length} pertanyaan yang belum diisi. Silakan lengkapi.`);
+                // Scroll to first missing
+                document.getElementById(`q-card-${missing[0]}`).scrollIntoView({behavior: "smooth", block: "center"});
+                return;
+            }
+
+            // Hitung Skor
+            let scores = {};
+            for (const [category, itemNumbers] of Object.entries(scoringMap)) {
+                let sum = 0;
+                itemNumbers.forEach(num => sum += answers[num]);
+                scores[category] = sum;
+            }
+
+            const resultObj = {
+                id: Date.now(),
+                name: name,
+                date: document.getElementById('resp-date').value,
+                gender: document.getElementById('resp-gender').value,
+                answers: answers, // Simpan jawaban responden
+                scores: scores,
+                timestamp: new Date().toISOString()
+            };
+
+            // Simpan ke history (untuk riwayat ekspor)
+            let allResults = JSON.parse(localStorage.getItem('wvi_all_results') || '[]');
+            allResults.push(resultObj);
+            localStorage.setItem('wvi_all_results', JSON.stringify(allResults));
+            
+            // Hapus draft
+            localStorage.removeItem('wvi_draft');
+            
+            // Set current view
+            currentIndividualResult = resultObj;
+            
+            showToast("Hasil berhasil dikalkulasi!");
+            navigate('results');
+        }
+
+        function toggleViewMode(mode) {
+            currentViewMode = 'individual'; // Selalu individual report
+            const idenSect = document.getElementById('result-identity');
+            const headerText = document.getElementById('result-header-text');
+
+            if (currentIndividualResult) {
+                idenSect.classList.remove('hide');
+                headerText.innerText = "Laporan Individu";
+                
+                // Set text identitas
+                document.getElementById('res-val-name').innerText = currentIndividualResult.name;
+                document.getElementById('res-val-date').innerText = currentIndividualResult.date;
+                document.getElementById('res-val-gender').innerText = currentIndividualResult.gender || '-';
+                
+                renderResultsData(currentIndividualResult.scores);
+            }
+        }
+
+        function renderResultsData(scoresData) {
+            // Urutkan untuk tabel dan Top 5
+            const sortedArr = Object.entries(scoresData).sort((a, b) => b[1] - a[1]);
+            
+            // Render Table Peringkat
+            let tbody = '';
+            sortedArr.forEach((item, idx) => {
+                tbody += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-4 py-3 border-b border-slate-100">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-full ${idx < 5 ? 'bg-amber-100 text-amber-700 font-bold' : 'bg-slate-100 text-slate-500'} text-xs">
+                                ${idx + 1}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 border-b border-slate-100 font-medium ${idx < 5 ? 'text-wvi-blue' : ''}">${item[0]}</td>
+                        <td class="px-4 py-3 border-b border-slate-100 text-center font-bold text-slate-800">${item[1]}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('ranking-table-body').innerHTML = tbody;
+
+            // Render Top 5 Cards
+            let top5Html = '';
+            for(let i=0; i<5; i++) {
+                if(sortedArr[i]) {
+                    const catName = sortedArr[i][0];
+                    top5Html += `
+                        <div class="bg-gradient-to-br from-white to-slate-50 p-6 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
+                            <div class="absolute -right-4 -top-4 text-9xl text-slate-100 font-black opacity-50 z-0">${i+1}</div>
+                            <div class="relative z-10">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1 block">Peringkat ${i+1}</span>
+                                <h4 class="text-xl font-bold text-slate-800 mb-2">${catName}</h4>
+                                <div class="text-3xl font-black text-wvi-blue mb-4">${sortedArr[i][1]}<span class="text-sm text-slate-400 font-normal ml-1">skor</span></div>
+                                <p class="text-sm text-slate-600 leading-relaxed border-t pt-3">${definitions[catName]}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            document.getElementById('top-5-container').innerHTML = top5Html;
+            
+            // Render Overall Synthesis Analysis
+            const top5Names = sortedArr.slice(0, 5).map(arr => arr[0]);
+            let intrinsicCount = 0;
+            let extrinsicCount = 0;
+
+            top5Names.forEach(val => {
+                if(macroCategories[val] === "Intrinsik") intrinsicCount++;
+                else extrinsicCount++;
+            });
+
+            let analysisText = "";
+            if(intrinsicCount >= 4) {
+                analysisText = "Konstelasi kelima nilai tertinggi Anda secara tegas berpusat pada domain Intrinsik. Ini berarti Anda mencari makna dan kepuasan fundamental dari substansi pekerjaan itu sendiri. Dedikasi Anda terpantik ketika diberikan ruang untuk berekspresi, berinovasi, dan memberikan dampak langsung melalui keahlian Anda. Anda secara konsisten lebih menghargai otonomi, pencapaian pribadi, dan stimulasi intelektual dibandingkan sekadar atribut kompensasi material. Ekosistem ideal bagi Anda adalah lingkungan yang dinamis, berorientasi pada proses pemikiran kreatif, minim mikromanajemen, dan memberikan ruang seluas-luasnya untuk aktualisasi diri.";
+            } else if (extrinsicCount >= 4) {
+                analysisText = "Konstelasi kelima nilai tertinggi Anda menunjukkan kecenderungan yang sangat kuat pada domain Ekstrinsik. Orientasi ini merepresentasikan pandangan yang pragmatis dan realistis; Anda menaruh perhatian esensial pada iklim kerja, stabilitas, serta imbalan eksternal (seperti kompensasi finansial, keamanan karir, dan relasi sosial yang harmonis). Pekerjaan lebih dipandang sebagai sarana krusial untuk memfasilitasi serta menunjang standar kualitas gaya hidup yang Anda dambakan di luar jam kerja. Anda diproyeksikan akan berfungsi secara paling optimal di dalam struktur organisasi yang stabil, suportif, memiliki regulasi yang jelas, serta jenjang kompensasi yang terukur dan terprediksi.";
+            } else {
+                analysisText = "Konstelasi kelima nilai tertinggi Anda memperlihatkan harmoni dan keseimbangan yang proporsional antara domain Intrinsik dan Ekstrinsik. Anda memiliki profil orientasi karir yang sangat komprehensif; di satu sisi Anda menuntut kepuasan batin dari kualitas substansi pekerjaan serta aktualisasi kompetensi diri, namun di sisi lain, Anda tetap mempertahankan objektivitas terhadap pentingnya stabilitas finansial, iklim kerja yang suportif, dan kontinuitas karir. Kapasitas adaptasi Anda tergolong istimewa, namun untuk mempertahankan tingkat retensi dan loyalitas jangka panjang, ekosistem organisasi harus mampu merajut dan menyelaraskan tantangan profesional yang bermakna dengan kompensasi dan lingkungan yang kondusif.";
+            }
+
+            document.getElementById('overall-analysis-text').innerHTML = `
+                <p class="mb-4">Berdasarkan pemetaan psikometrik terhadap 5 nilai kerja teratas Anda (<strong>${top5Names.join(', ')}</strong>), kami menyusun sintesis profil orientasi karir berikut:</p>
+                <p class="text-slate-700 leading-relaxed font-medium bg-blue-50/50 p-6 rounded-xl border border-blue-100/50">${analysisText}</p>
+            `;
+
+            // Mapping pertanyaan ke kategori WVI untuk rendering tabel detail respon
+            const questionToCategoryMap = {};
+            for (const [category, itemNumbers] of Object.entries(scoringMap)) {
+                itemNumbers.forEach(num => {
+                    questionToCategoryMap[num] = category;
+                });
+            }
+
+            // Render Detail Penilaian Responden (45 Butir Soal)
+            let answersTbody = '';
+            questionsList.forEach((q, index) => {
+                const qNum = index + 1;
+                const category = questionToCategoryMap[qNum] || '-';
+                const ansVal = (currentIndividualResult && currentIndividualResult.answers) ? currentIndividualResult.answers[qNum] : '-';
+                
+                let badgeClass = 'bg-slate-100 text-slate-800';
+                let labelText = ansVal;
+                if (ansVal == 5) { badgeClass = 'bg-emerald-100 text-emerald-800 font-bold'; labelText = '5 (Sangat Penting)'; }
+                else if (ansVal == 4) { badgeClass = 'bg-blue-100 text-blue-800 font-semibold'; labelText = '4 (Penting)'; }
+                else if (ansVal == 3) { badgeClass = 'bg-amber-100 text-amber-800'; labelText = '3 (Cukup Penting)'; }
+                else if (ansVal == 2) { badgeClass = 'bg-orange-100 text-orange-800'; labelText = '2 (Kurang Penting)'; }
+                else if (ansVal == 1) { badgeClass = 'bg-red-100 text-red-800'; labelText = '1 (Tidak Penting)'; }
+
+                answersTbody += `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-4 py-3 text-center border-b border-slate-100 font-bold text-slate-400">${qNum}</td>
+                        <td class="px-4 py-3 border-b border-slate-100 text-slate-700 font-medium">${q}</td>
+                        <td class="px-4 py-3 border-b border-slate-100 font-semibold text-wvi-blue text-xs uppercase tracking-wider">${category}</td>
+                        <td class="px-4 py-3 border-b border-slate-100 text-center">
+                            <span class="inline-block px-3 py-1 rounded-full text-xs ${badgeClass}">
+                                ${labelText}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            });
+            document.getElementById('answers-table-body').innerHTML = answersTbody;
+
+            // Render Chart
+            renderChart(scoresData);
+        }
+
+        function renderChart(scoresData) {
+            const ctx = document.getElementById('wviChart').getContext('2d');
+            
+            // Hancurkan chart lama jika ada
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const labels = Object.keys(scoringMap);
+            const data = labels.map(l => scoresData[l]);
+
+            chartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Skor WVI Saya',
+                        data: data,
+                        backgroundColor: 'rgba(30, 58, 138, 0.2)', // wvi-blue dengan opacity
+                        borderColor: 'rgba(30, 58, 138, 1)',
+                        pointBackgroundColor: '#10b981', // emerald
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#10b981',
+                        borderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: 'rgba(0,0,0,0.1)' },
+                            grid: { color: 'rgba(0,0,0,0.1)' },
+                            pointLabels: {
+                                font: { size: 11, family: "'Inter', sans-serif" },
+                                color: '#475569'
+                            },
+                            suggestedMin: 0,
+                            suggestedMax: 15,
+                            ticks: { stepSize: 3 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function exportToPDF() {
+            showToast("Menyiapkan PDF, mohon tunggu...");
+            const element = document.getElementById('printable-area');
+            
+            // Konfigurasi PDF
+            const opt = {
+                margin:       10,
+                filename:     `WVI_Report_Individual_${new Date().getTime()}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast("PDF Berhasil diunduh!");
+                // Syarat: Setelah view pdf langsung kembali ke halaman 1, sandi harus diulang
+                setTimeout(() => {
+                    isUnlocked = false; // Kunci kembali
+                    navigate('home');
+                }, 1500);
+            });
+        }
+
+        function exportToCSV() {
+            const allResults = JSON.parse(localStorage.getItem('wvi_all_results') || '[]');
+            if (allResults.length === 0) {
+                alert("Tidak ada data untuk diekspor.");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            
+            // Header
+            const valueKeys = Object.keys(scoringMap);
+            csvContent += "ID,Nama,Tanggal,Gender," + valueKeys.join(",") + "\r\n";
+
+            // Baris data
+            allResults.forEach(res => {
+                let row = `${res.id},"${res.name}",${res.date},${res.gender}`;
+                valueKeys.forEach(k => {
+                    row += `,${res.scores[k]}`;
+                });
+                csvContent += row + "\r\n";
+            });
+
+            // Eksekusi download
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `WVI_Data_Export_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast("Data CSV berhasil diunduh.");
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.innerText = msg;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+    </script>
+</body>
+</html>
